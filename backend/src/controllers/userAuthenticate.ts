@@ -349,6 +349,31 @@ export async function login(req: Request, resp: Response): Promise<void> {
 }
 
 
+// export async function checkAuth(req: Request, resp: Response): Promise<void> {
+//     try {
+//         const token = req.cookies?.token;
+//         if (!token) {
+//             resp.status(401).json({ error: "Not authenticated" });
+//             return;
+//         }
+
+//         const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
+//         const user = await prisma.user.findUnique({
+//             where: { id: decoded.userId },
+//             select: { id: true, email: true, firstName: true, lastName: true, role: true, avatar: true },
+//         });
+//         if (!user) {
+//             resp.status(401).json({ error: "User not found" });
+//             return;
+//         }
+//         console.log("check auth execution success");
+//         resp.status(200).json({ user });
+//     } catch {
+//         resp.status(401).json({ error: "Invalid or expired token" });
+//     }
+// }
+
+
 export async function checkAuth(req: Request, resp: Response): Promise<void> {
     try {
         const token = req.cookies?.token;
@@ -358,6 +383,14 @@ export async function checkAuth(req: Request, resp: Response): Promise<void> {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
+
+        // Reject tokens that were blocklisted (e.g. on logout)
+        const isBlocked = await redisClient.exists(`token:${token}`);
+        if (isBlocked) {
+            resp.status(401).json({ error: "Token has been revoked" });
+            return;
+        }
+
         const user = await prisma.user.findUnique({
             where: { id: decoded.userId },
             select: { id: true, email: true, firstName: true, lastName: true, role: true, avatar: true },
@@ -372,7 +405,6 @@ export async function checkAuth(req: Request, resp: Response): Promise<void> {
         resp.status(401).json({ error: "Invalid or expired token" });
     }
 }
-
 
 
 // Must match the options used when the cookie was set at login
