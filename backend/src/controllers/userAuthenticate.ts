@@ -88,7 +88,8 @@ export const googleLogin = async (req: Request, res: Response) => {
         res.cookie('token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            sameSite: "none",
+            path: "/",
             maxAge: maxAgeMs,
         });
 
@@ -213,7 +214,7 @@ export async function verifyEmail(req: Request, resp: Response): Promise<void> {
         }
 
         const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, jwtSecret, { expiresIn: 60 * 60 });
-        resp.cookie("token", token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 60 * 60 * 1000, });
+        resp.cookie("token", token, { httpOnly: true, sameSite: "none", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 1000, });
 
         resp.status(200).json({
             message: "Email verified successfully.",
@@ -325,7 +326,9 @@ export async function login(req: Request, resp: Response): Promise<void> {
         resp.cookie("token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            // sameSite: "lax",
+            sameSite: "none",
+            path: "/",
             maxAge: 60 * 60 * 1000,
         });
 
