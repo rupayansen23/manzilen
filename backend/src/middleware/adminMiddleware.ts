@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { redisClient } from "../config/redis.js";
-import { AuthPayload } from "./userMiddleware.js";
+import type { AuthPayload } from "./userMiddleware.js";
 
 // type AuthPayload = { id: string; role: string };
 

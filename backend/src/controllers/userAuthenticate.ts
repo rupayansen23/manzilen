@@ -8,36 +8,38 @@ import { requestEmailOtp, verifyEmailOtp } from "../services/otpService.js";
 import { sendOtpEmail } from "../lib/mail.js";
 import { redisClient } from "../config/redis.js";
 import { OAuth2Client } from 'google-auth-library';
+const googleClient = new OAuth2Client();
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // POST /auth/google   body: { credential }
 export const googleLogin = async (req: Request, res: Response) => {
     const credential = req.body?.credential;
-    console.log("Hii");
     if (typeof credential !== 'string' || !credential) {
         return res.status(400).json({ message: 'Google credential is required.' });
     }
 
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!clientId || !jwtSecret) {
+        console.error('GOOGLE_CLIENT_ID or JWT_SECRET is not set.');
+        return res.status(500).json({ message: 'Internal server error.' });
+    }
+
+    // 1. Verify the ID token with Google (checks signature, expiry and audience)
+    let payload;
     try {
+        const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: clientId });
+        payload = ticket.getPayload();
+    } catch (err) {
+        console.error('Google token verification failed:', err);
+        return res.status(401).json({ message: 'Invalid Google token.' });
+    }
 
-        const clientId = process.env.GOOGLE_CLIENT_ID;
-        const jwtSecret = process.env.JWT_SECRET;
-        if (!clientId || !jwtSecret) {
-            console.error("GOOGLE_CLIENT_ID or JWT_SECRET is not set.");
-            return res.status(500).json({ message: "Internal server error." });
-        }
-        // 1. Verify the ID token with Google (checks signature, expiry and audience)
-        const ticket = await googleClient.verifyIdToken({
-            idToken: credential,
-            audience: process.env.GOOGLE_CLIENT_ID,
-        });
-        const payload = ticket.getPayload();
+    if (!payload?.email || !payload.email_verified) {
+        return res.status(401).json({ message: 'Google account email is not verified.' });
+    }
 
-        if (!payload?.email || !payload.email_verified) {
-            return res.status(401).json({ message: 'Google account email is not verified.' });
-        }
-
+    try {
         const { sub: googleId, name, picture, given_name, family_name } = payload;
         const email = payload.email.toLowerCase();
         const firstName = given_name || name?.split(' ')[0] || 'User';
@@ -56,6 +58,8 @@ export const googleLogin = async (req: Request, res: Response) => {
                         googleId,
                         is_verified: true, // Google already verified this email
                         avatar: byEmail.avatar ?? picture ?? null,
+                        // An unverified password may have been set by someone else
+                        ...(!byEmail.is_verified && { password: null }),
                     },
                 });
             } else {
@@ -73,9 +77,8 @@ export const googleLogin = async (req: Request, res: Response) => {
             }
         }
 
-        // 3. Issue your normal session token (same shape as your email/password login)
+        // 3. Issue the session token (same shape as email/password login)
         const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
-        const jwtSecret = process.env.JWT_SECRET;
         const token = jwt.sign(
             { userId: user.id, email: user.email, role: user.role },
             jwtSecret,
@@ -102,7 +105,7 @@ export const googleLogin = async (req: Request, res: Response) => {
         });
     } catch (err) {
         console.error('Google login failed:', err);
-        return res.status(401).json({ message: 'Invalid Google token.' });
+        return res.status(500).json({ message: 'Google login failed. Please try again.' });
     }
 };
 
