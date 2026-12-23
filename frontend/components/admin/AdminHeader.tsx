@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Bell, LogOut, Menu } from "lucide-react";
@@ -33,18 +33,23 @@ function getGreeting(): string {
   return "Good night";
 }
 
+function subscribeToGreeting(onStoreChange: () => void) {
+  const id = setInterval(onStoreChange, 60_000);
+  return () => clearInterval(id);
+}
+
+const getGreetingSnapshot = () => getGreeting();
+const getServerGreetingSnapshot = () => "";
+
 export function AdminHeader() {
   const [open, setOpen] = useState(false);
-  const [greeting, setGreeting] = useState("");
+  const greeting = useSyncExternalStore(
+    subscribeToGreeting,
+    getGreetingSnapshot,
+    getServerGreetingSnapshot
+  );
   const pathname = usePathname();
   const { user } = useAppSelector((state) => state.auth);
-
-  // Set on the client only (avoids hydration mismatch) and refresh every minute
-  useEffect(() => {
-    setGreeting(getGreeting());
-    const id = setInterval(() => setGreeting(getGreeting()), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   // "create" means a different thing on the locations pages
   const isLocation = pathname.includes("/locations");
@@ -96,7 +101,7 @@ export function AdminHeader() {
       {/* Greeting visible in the header on larger screens */}
       {greeting && (
         <p className="hidden truncate text-sm text-muted-foreground md:block">
-          {greeting}, {user?.firstName ?? "Admin"}
+          {greeting}, {user?.name ?? "Admin"}
         </p>
       )}
 

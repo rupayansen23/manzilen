@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import apiClient from "@/app/lib/api/axios";
 import { getErrorMessage } from "@/app/lib/api/location";
-import type { ProductListItem } from "@/types/product";
+import type { ProductSearchItem } from "@/types/product";
 import type { SearchLocation } from "@/hooks/useLocationSearch";
 
 export interface SearchProductsParams {
@@ -16,7 +16,7 @@ export interface SearchProductsParams {
 
 interface SearchProductsResponse {
     success: boolean;
-    data: ProductListItem[];
+    data: ProductSearchItem[];
     meta: { page: number; limit: number; total: number; totalPages: number };
     filters: { location: SearchLocation | null; from: string | null; to: string | null };
 }

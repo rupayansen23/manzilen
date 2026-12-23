@@ -141,8 +141,8 @@ export default function SearchResults() {
             <p className="mt-1 text-sm text-red-700">{error}</p>
             <div className="mt-4 flex justify-center gap-3">
               {notFound || invalid ? (
-                <Button asChild variant="outline">
-                  <Link href="/search">Clear filters</Link>
+                <Button render={<Link href="/search" />} nativeButton={false} variant="outline">
+                  Clear filters
                 </Button>
               ) : (
                 <Button variant="outline" onClick={reload}>
@@ -158,8 +158,12 @@ export default function SearchResults() {
               Try another month, pick a wider destination such as the state, or clear the filters.
             </p>
             {hasFilters && (
-              <Button asChild className="mt-5 bg-[#10302a] text-white hover:bg-[#1f5a4a]">
-                <Link href="/search">Show all trips</Link>
+              <Button
+                render={<Link href="/search" />}
+                nativeButton={false}
+                className="mt-5 bg-[#10302a] text-white hover:bg-[#1f5a4a]"
+              >
+                Show all trips
               </Button>
             )}
           </div>

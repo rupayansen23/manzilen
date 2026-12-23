@@ -1,10 +1,10 @@
 import type { PlanCardItem } from "./PlanCard";
-import type { ProductListItem } from "@/types/product";
+import type { ProductCardFields } from "@/types/product";
 
 const PLACEHOLDER = "https://picsum.photos/seed/manzilein-plan/600/450";
 
 // Maps a backend product to what PlanCard needs (same logic CardSection uses on the home page)
-export function toPlanItem(p: ProductListItem): PlanCardItem {
+export function toPlanItem(p: ProductCardFields): PlanCardItem {
     const images = Array.from(
         new Set([p.heroImage, ...(p.images ?? [])].filter((u): u is string => typeof u === "string" && u.length > 0))
     );
