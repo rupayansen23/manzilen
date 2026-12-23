@@ -386,6 +386,9 @@ export const logout = async (req: Request, res: Response) => {
     try {
         const token: string | undefined = req.cookies?.token;
 
+        console.log("Logout function is working");
+        console.log(token);
+
         if (token) {
             try {
                 const payload = jwt.verify(token, process.env.JWT_SECRET as string) as jwt.JwtPayload;
