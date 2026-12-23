@@ -11,30 +11,64 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const [status, setStatus] = useState<"checking" | "allowed">("checking");
 
+    // useEffect(() => {
+    //     let active = true;
+
+    //     dispatch(checkAuth()).then((res) => {
+    //         if (!active) return;
+
+    //         if (checkAuth.fulfilled.match(res)) {
+    //             const role = String(res.payload.role ?? "").toUpperCase();
+    //             console.log("check-auth user:", res.payload); // remove after debugging
+
+    //             if (role === "ADMIN") {
+    //                 setStatus("allowed");
+    //             } else {
+    //                 router.replace("/"); // logged in but not an admin
+    //             }
+    //         } else {
+    //             router.replace("/sign-in"); // not logged in
+    //         }
+    //     });
+
+    //     return () => {
+    //         active = false;
+    //     };
+    // }, [dispatch, router]);
     useEffect(() => {
-        let active = true;
+    let active = true;
 
-        dispatch(checkAuth()).then((res) => {
-            if (!active) return;
+    const verifyAdmin = async () => {
+        const res = await dispatch(checkAuth());
 
-            if (checkAuth.fulfilled.match(res)) {
-                const role = String(res.payload.role ?? "").toUpperCase();
-                console.log("check-auth user:", res.payload); // remove after debugging
+        console.log("ACTION TYPE:", res.type);
+        console.log("FULFILLED:", checkAuth.fulfilled.match(res));
+        console.log("PAYLOAD:", "payload" in res ? res.payload : null);
+        console.log("ERROR:", "error" in res ? res.error : null);
 
-                if (role === "ADMIN") {
-                    setStatus("allowed");
-                } else {
-                    router.replace("/"); // logged in but not an admin
-                }
+        if (!active) return;
+
+        if (checkAuth.fulfilled.match(res)) {
+            const role = String(res.payload.role ?? "").toUpperCase();
+
+            console.log("ADMIN ROLE:", role);
+
+            if (role === "ADMIN") {
+                setStatus("allowed");
             } else {
-                router.replace("/sign-in"); // not logged in
+                router.replace("/");
             }
-        });
+        } else {
+            router.replace("/sign-in");
+        }
+    };
 
-        return () => {
-            active = false;
-        };
-    }, [dispatch, router]);
+    verifyAdmin();
+
+    return () => {
+        active = false;
+    };
+}, [dispatch, router]);
 
     if (status !== "allowed") return null; // or a spinner
 
