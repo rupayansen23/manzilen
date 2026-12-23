@@ -40,8 +40,8 @@ export function locationWhere(type: LocationType, id: string) {
 // A trip matches when at least one of its departures STARTS inside the range.
 // (A Dec 28 -> Jan 4 trip therefore shows up for "December".)
 export interface DateRange {
-    from?: Date;
-    to?: Date;
+    from?: Date | undefined;
+    to?: Date | undefined;
 }
 
 export type ParsedDates =

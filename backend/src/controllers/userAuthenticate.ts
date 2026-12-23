@@ -20,6 +20,13 @@ export const googleLogin = async (req: Request, res: Response) => {
     }
 
     try {
+
+        const clientId = process.env.GOOGLE_CLIENT_ID;
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!clientId || !jwtSecret) {
+            console.error("GOOGLE_CLIENT_ID or JWT_SECRET is not set.");
+            return res.status(500).json({ message: "Internal server error." });
+        }
         // 1. Verify the ID token with Google (checks signature, expiry and audience)
         const ticket = await googleClient.verifyIdToken({
             idToken: credential,
