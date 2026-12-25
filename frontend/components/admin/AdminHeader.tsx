@@ -1,9 +1,12 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, LogOut, Menu } from "lucide-react";
-import { useAppSelector } from "@/app/lib/redux/hooks";
+import { toast } from "sonner";
+import { useAppDispatch, useAppSelector } from "@/app/lib/redux/hooks";
+import { logoutUser } from "@/app/lib/redux/features/auth/authSlice";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -43,12 +46,15 @@ const getServerGreetingSnapshot = () => "";
 
 export function AdminHeader() {
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const greeting = useSyncExternalStore(
     subscribeToGreeting,
     getGreetingSnapshot,
     getServerGreetingSnapshot
   );
   const pathname = usePathname();
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
 
   // "create" means a different thing on the locations pages
@@ -63,9 +69,18 @@ export function AdminHeader() {
 
   const title = labelFor(parts[parts.length - 1]) ?? "Dashboard";
 
-  const handleSignOut = () => {
-    // signOut({ callbackUrl: "/login" });
-    console.log("Handle signout called");
+  const handleSignOut = async () => {
+    setSigningOut(true);
+
+    try {
+      await dispatch(logoutUser()).unwrap();
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      toast.error(typeof error === "string" ? error : "Sign out failed. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -138,10 +153,11 @@ export function AdminHeader() {
 
           <DropdownMenuItem
             onClick={handleSignOut}
+            disabled={signingOut}
             className="cursor-pointer text-destructive focus:text-destructive"
           >
             <LogOut className="mr-2 size-4" />
-            Sign out
+            {signingOut ? "Signing out..." : "Sign out"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

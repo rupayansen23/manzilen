@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,9 @@ import {
   type ProductFormValues,
 } from "@/lib/validations/productSchema";
 import apiClient from "@/app/lib/api/axios";
+import type { ProductDetail } from "@/types/product";
+import { productQueryKey } from "@/hooks/useProduct";
+import { PRODUCTS_QUERY_KEY } from "@/hooks/useProducts";
 
 // Gallery slider photos: 3 required + 1 optional
 const GALLERY_SLOTS = [0, 1, 2, 3];
@@ -96,12 +100,57 @@ const getErrorMessage = (error: unknown): string => {
   return "Something went wrong. Please try again.";
 };
 
-export function ProductCreateForm() {
+const toDateTimeInput = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 16);
+};
+
+const toFormValues = (product: ProductDetail): ProductFormValues => ({
+  title: product.title,
+  subtitle: product.subtitle ?? "",
+  description: product.description,
+  durationDays: product.durationDays,
+  packagePrice: product.packagePrice,
+  offerPrice: product.offerPrice ?? undefined,
+  heroUrl: product.heroImage,
+  gallery: GALLERY_SLOTS.map((index) => ({
+    image: product.images[index] ?? "",
+  })),
+  days: product.itineraryDays.map((day) => ({
+    dayNumber: day.dayNumber,
+    description: day.description,
+    image: day.image ?? "",
+  })),
+  departureDates: product.departures.map((departure) => ({
+    startDate: toDateTimeInput(departure.startDate),
+    endDate: toDateTimeInput(departure.endDate),
+    totalSeats: departure.totalSeats,
+    availableSeats: departure.availableSeats,
+  })),
+  inclusions: product.inclusions.map((inclusion) => ({
+    category: inclusion.category,
+    title: inclusion.title,
+    description: inclusion.description,
+  })),
+});
+
+function ProductForm({ product }: { product?: ProductDetail }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const initialStates =
+    product?.states.map(({ id, isPrimary }) => ({ id, isPrimary })) ?? [];
+  const initialCities =
+    product?.cities.map(({ id, isPrimary }) => ({ id, isPrimary })) ?? [];
+  const initialSpots =
+    product?.touristSpots.map(({ id }) => ({ id, isPrimary: false })) ?? [];
+
   // ---------- Quick getaway + locations (kept outside the zod form) ----------
-  const [isQuickGetaway, setIsQuickGetaway] = useState(false);
-  const [states, setStates] = useState<SelectedLocation[]>([]);
-  const [cities, setCities] = useState<SelectedLocation[]>([]);
-  const [spots, setSpots] = useState<SelectedLocation[]>([]);
+  const [isQuickGetaway, setIsQuickGetaway] = useState(
+    product?.isQuickGetaway ?? false
+  );
+  const [states, setStates] = useState<SelectedLocation[]>(initialStates);
+  const [cities, setCities] = useState<SelectedLocation[]>(initialCities);
+  const [spots, setSpots] = useState<SelectedLocation[]>(initialSpots);
 
   const statesQuery = useQuery({
     queryKey: ["locations", "states"],
@@ -176,14 +225,14 @@ export function ProductCreateForm() {
     register,
     handleSubmit,
     control,
-    watch,
     setValue,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ProductFormInput, unknown, ProductFormValues>({
     resolver: zodResolver(productSchema),
-    defaultValues: empty,
+    defaultValues: product ? toFormValues(product) : empty,
   });
+  const watchedValues = useWatch({ control });
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -203,25 +252,37 @@ export function ProductCreateForm() {
   } = useFieldArray({ control, name: "inclusions" });
 
   const resetAll = () => {
-    reset(empty);
-    setIsQuickGetaway(false);
-    setStates([]);
-    setCities([]);
-    setSpots([]);
+    reset(product ? toFormValues(product) : empty);
+    setIsQuickGetaway(product?.isQuickGetaway ?? false);
+    setStates(initialStates);
+    setCities(initialCities);
+    setSpots(initialSpots);
   };
 
   const onSubmit = async (data: ProductFormValues) => {
     try {
-      if (!data.heroFile) {
+      if (!product && !data.heroFile) {
         throw new Error("Please upload a hero image.");
       }
 
       const galleryFiles = data.gallery
         .map((g) => g.file)
         .filter((f): f is File => f instanceof File);
+      const requiredGalleryFiles = product
+        ? Math.max(MIN_GALLERY_PHOTOS, product.images.length)
+        : MIN_GALLERY_PHOTOS;
 
-      if (galleryFiles.length < MIN_GALLERY_PHOTOS) {
+      if (!product && galleryFiles.length < MIN_GALLERY_PHOTOS) {
         throw new Error("Please upload at least 3 gallery photos.");
+      }
+      if (
+        product &&
+        galleryFiles.length > 0 &&
+        galleryFiles.length < requiredGalleryFiles
+      ) {
+        throw new Error(
+          `To replace gallery photos, upload all ${requiredGalleryFiles} current photos.`
+        );
       }
 
       const formData = new FormData();
@@ -231,28 +292,39 @@ export function ProductCreateForm() {
       formData.append("description", data.description);
       formData.append("durationDays", String(data.durationDays));
       formData.append("packagePrice", String(data.packagePrice));
-      if (data.offerPrice != null) {
-        formData.append("offerPrice", String(data.offerPrice));
+      if (product || data.offerPrice != null) {
+        formData.append("offerPrice", String(data.offerPrice ?? ""));
       }
       formData.append("isQuickGetaway", String(isQuickGetaway));
 
       // Files (field names must match the backend upload config)
-      formData.append("heroImage", data.heroFile);
-      galleryFiles.forEach((file) => formData.append("galleryImages", file));
+      if (data.heroFile) {
+        formData.append("heroImage", data.heroFile);
+      }
+      if (!product || galleryFiles.length > 0) {
+        galleryFiles.forEach((file) => formData.append("galleryImages", file));
+      }
 
       // Itinerary images: imageIndex points at the file's position in dayImages
       let fileCount = 0;
       const days = data.days.map((d) => {
         let imageIndex: number | null = null;
-        if (d.file) {
+        const hasNewFile = d.file instanceof File;
+        if (d.file instanceof File) {
           formData.append("dayImages", d.file);
           imageIndex = fileCount++;
         }
-        return {
+        const day = {
           dayNumber: d.dayNumber,
           description: d.description,
           imageIndex,
         };
+        return product
+          ? {
+              ...day,
+              existingImage: hasNewFile ? null : d.image || null,
+            }
+          : day;
       });
 
       // JSON fields
@@ -278,14 +350,28 @@ export function ProductCreateForm() {
         JSON.stringify(spots.map(({ id }) => ({ id })))
       );
 
-      await apiClient.post("/product/addProduct", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-      toast.success("Product created");
-      resetAll();
+      if (product) {
+        await apiClient.patch(`/product/updateProduct/${product.id}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY }),
+          queryClient.invalidateQueries({
+            queryKey: productQueryKey(product.id),
+          }),
+        ]);
+        toast.success("Product updated");
+        router.push("/admin/products");
+        router.refresh();
+      } else {
+        await apiClient.post("/product/addProduct", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        toast.success("Product created");
+        resetAll();
+      }
     } catch (error) {
-      console.error("Create product error:", error);
+      console.error("Save product error:", error);
       toast.error(getErrorMessage(error));
     }
   };
@@ -367,11 +453,14 @@ export function ProductCreateForm() {
               })}
             />
 
-            {watch("offerPrice") != null &&
-              Number(watch("packagePrice")) > Number(watch("offerPrice")) && (
+            {watchedValues.offerPrice != null &&
+              Number(watchedValues.packagePrice) > Number(watchedValues.offerPrice) && (
                 <p className="text-xs text-muted-foreground">
                   {Math.round(
-                    (1 - Number(watch("offerPrice")) / Number(watch("packagePrice"))) * 100
+                    (1 -
+                      Number(watchedValues.offerPrice) /
+                        Number(watchedValues.packagePrice)) *
+                      100
                   )}
                   % off
                 </p>
@@ -454,7 +543,8 @@ export function ProductCreateForm() {
         <CardContent>
           <ImageDrop
             className="h-56"
-            file={watch("heroFile") ?? undefined}
+            file={watchedValues.heroFile ?? undefined}
+            url={watchedValues.heroUrl}
             onChange={(file) => setValue("heroFile", file)}
           />
           {err(errors.heroFile?.message)}
@@ -468,6 +558,11 @@ export function ProductCreateForm() {
           <p className="text-sm text-muted-foreground">
             These slide automatically on the product card. Upload 3 photos (4th
             is optional).
+            {product &&
+              ` To replace the gallery, upload all ${Math.max(
+                MIN_GALLERY_PHOTOS,
+                product.images.length
+              )} current photos.`}
           </p>
         </CardHeader>
 
@@ -482,7 +577,8 @@ export function ProductCreateForm() {
 
                 <ImageDrop
                   className="h-40"
-                  file={watch(`gallery.${i}.file`) ?? undefined}
+                  file={watchedValues.gallery?.[i]?.file ?? undefined}
+                  url={watchedValues.gallery?.[i]?.image}
                   onChange={(file) =>
                     setValue(`gallery.${i}.file`, file, { shouldValidate: true })
                   }
@@ -556,7 +652,8 @@ export function ProductCreateForm() {
               </div>
 
               <ImageDrop
-                file={watch(`days.${i}.file`)}
+                file={watchedValues.days?.[i]?.file ?? undefined}
+                url={watchedValues.days?.[i]?.image}
                 onChange={(file) => setValue(`days.${i}.file`, file)}
               />
             </div>
@@ -752,14 +849,22 @@ export function ProductCreateForm() {
       {/* FORM ACTIONS */}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={resetAll}>
-          Reset Form
+          {product ? "Reset Changes" : "Reset Form"}
         </Button>
 
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="size-4 animate-spin" />}
-          Create Product
+          {product ? "Update Product" : "Create Product"}
         </Button>
       </div>
     </form>
   );
+}
+
+export function ProductCreateForm() {
+  return <ProductForm />;
+}
+
+export function ProductEditForm({ product }: { product: ProductDetail }) {
+  return <ProductForm product={product} />;
 }
