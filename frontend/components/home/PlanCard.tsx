@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRightIcon, HeartIcon } from "lucide-react";
+import { ArrowUpRightIcon, HeartIcon, PhoneCallIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn, inr } from "@/lib/utils";
+import { BOOKING_PHONE } from "@/lib/contact";
 import type { PlanItem } from "@/data/data";
 
 // Works for the static data.ts items (homestays) AND for admin products.
@@ -125,6 +126,15 @@ export default function PlanCard({ item, unit = "Days" }: PlanCardProps) {
             </Link>
           )}
         </div>
+
+        <a
+          href={`tel:${BOOKING_PHONE}`}
+          aria-label={`Call to book ${item.title}`}
+          className="relative z-10 mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full border border-[#1f5a4a]/25 text-sm font-semibold text-[#1f5a4a] transition-colors hover:bg-[#1f5a4a]/5"
+        >
+          <PhoneCallIcon className="size-4" aria-hidden="true" />
+          Call to book
+        </a>
       </div>
     </Card>
   );

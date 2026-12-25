@@ -75,7 +75,7 @@ export default function SearchResults() {
   const hasFilters = Boolean(locationId || when || from || to);
 
   return (
-    <main className="mx-auto w-[min(1240px,100%-32px)] py-10 sm:w-[min(1240px,100%-48px)]">
+    <main className="mx-auto w-[min(1240px,100%-32px)] pt-24 pb-10 sm:w-[min(1240px,100%-48px)]">
       <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#10302a] sm:text-4xl">
         {location ? `Trips in ${location.name}` : "Find your trip"}
       </h1>

@@ -1,9 +1,23 @@
 import nodemailer from 'nodemailer';
+
+const { BREVO_SMTP_HOST, BREVO_PORT, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
+
+if (!BREVO_SMTP_HOST || !BREVO_PORT || !BREVO_USER || !BREVO_SMTP_PASSWORD) {
+    throw new Error('Brevo SMTP configuration is incomplete.');
+}
+
+const port = Number(BREVO_PORT);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('BREVO_PORT must be a valid TCP port.');
+}
+
 const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    host: BREVO_SMTP_HOST,
+    port,
+    secure: port === 465,
     auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user: BREVO_USER,
+        pass: BREVO_SMTP_PASSWORD,
     },
 });
 

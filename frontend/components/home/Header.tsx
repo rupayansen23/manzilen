@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { CompassIcon, MapPinIcon, MenuIcon, TentIcon } from "lucide-react";
+import { CompassIcon, MapPinIcon, MenuIcon, PhoneCallIcon, TentIcon } from "lucide-react";
 import UserMenu from "./UserMenu";
 import Logo from "./Logo";
 import LocationMenu from "./LocationMenu";
 import { Button } from "../ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../ui/sheet";
 import { cn } from "@/lib/utils";
+import { BOOKING_PHONE } from "@/lib/contact";
 import { useAppSelector } from "@/app/lib/redux/hooks";
 
 const NAV = [
@@ -85,6 +86,17 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Button
+              render={<a href={`tel:${BOOKING_PHONE}`} aria-label="Call to book a trip" />}
+              nativeButton={false}
+              size="sm"
+              className="h-9 rounded-full bg-[#f5b82e] px-3 font-semibold text-[#10302a] hover:bg-[#ffc94d] sm:px-4"
+            >
+              <PhoneCallIcon className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Call to book</span>
+              <span className="sm:hidden">Call</span>
+            </Button>
+
             {isAuthenticated ? (
               <UserMenu />
             ) : (

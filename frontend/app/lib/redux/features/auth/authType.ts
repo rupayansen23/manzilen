@@ -15,11 +15,10 @@ export interface AuthState {
 }
 
 export interface RegisterPayload {
-    name?: string;
+    firstName: string;
+    lastName: string;
     email: string;
-    phone?: string;
-    password?: string;
-    [key: string]: unknown;
+    password: string;
 }
 
 export interface LoginPayload {
@@ -29,6 +28,6 @@ export interface LoginPayload {
 }
 
 export interface VerifyOtpPayload {
-    identifier: string;
+    email: string;
     otp: string;
 }

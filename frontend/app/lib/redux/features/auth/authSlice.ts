@@ -19,11 +19,12 @@ const initialState: AuthState = {
 
 interface ErrorResponse {
     message?: string;
+    error?: string;
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
     if (axios.isAxiosError<ErrorResponse>(error)) {
-        return error.response?.data?.message || fallback;
+        return error.response?.data?.message || error.response?.data?.error || fallback;
     }
     if (error instanceof Error) {
         return error.message;
@@ -137,10 +138,10 @@ const authSlice = createSlice({
                 state.loading = true;
                 state.error = null;
             })
-            .addCase(registerUser.fulfilled, (state, action) => {
+            .addCase(registerUser.fulfilled, (state) => {
                 state.loading = false;
-                state.isAuthenticated = !!action.payload;
-                state.user = action.payload;
+                state.isAuthenticated = false;
+                state.user = null;
             })
             .addCase(registerUser.rejected, (state, action) => {
                 state.loading = false;

@@ -1,12 +1,35 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { Suspense, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
+import { useAppDispatch } from "@/app/lib/redux/hooks";
+import { verifyOtp } from "@/app/lib/redux/features/auth/authSlice";
 
 export default function VerifyOtpPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="flex min-h-dvh items-center justify-center bg-[#C9704A] p-4">
+                    <p className="text-sm font-medium text-white">Loading verification...</p>
+                </div>
+            }
+        >
+            <VerifyOtpForm />
+        </Suspense>
+    );
+}
+
+function VerifyOtpForm() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const email = searchParams.get("email")?.trim() ?? "";
+    const dispatch = useAppDispatch();
     const [otp, setOtp] = useState<string[]>(new Array(6).fill(""));
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+    const [isVerifying, setIsVerifying] = useState(false);
 
     // Handle single digit input & auto-focus next
     const handleChange = (element: HTMLInputElement, index: number) => {
@@ -50,15 +73,29 @@ export default function VerifyOtpPage() {
         inputRefs.current[nextIndex]?.focus();
     };
 
-    const handleVerify = (e: React.FormEvent) => {
+    const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const fullOtp = otp.join("");
-        if (fullOtp.length < 6) {
-            alert("Please enter the complete 6-digit code");
+        if (!email) {
+            toast.error("Email address is missing. Please sign up again.");
             return;
         }
-        console.log("Submitted OTP:", fullOtp);
-        // Add your verification API call here
+        if (fullOtp.length !== 6) {
+            toast.error("Please enter the complete 6-digit code.");
+            return;
+        }
+
+        setIsVerifying(true);
+        const result = await dispatch(verifyOtp({ email, otp: fullOtp }));
+        setIsVerifying(false);
+
+        if (verifyOtp.fulfilled.match(result)) {
+            toast.success("Email verified successfully.");
+            router.push("/");
+            return;
+        }
+
+        toast.error(result.payload ?? "OTP verification failed. Please try again.");
     };
 
     return (
@@ -88,10 +125,19 @@ export default function VerifyOtpPage() {
                     <p className="text-xs sm:text-sm text-[#9F616A] font-medium leading-relaxed max-w-xs mx-auto">
                         Enter the Code sent to your{" "}
                         <span className="font-semibold text-gray-900">
-                            Email Address/Phone Number
+                            {email || "email address"}
                         </span>
                         .
                     </p>
+                    {!email && (
+                        <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+                            Email address is missing. Please return to{" "}
+                            <Link href="/sign-up" className="underline">
+                                sign up
+                            </Link>
+                            .
+                        </p>
+                    )}
                 </div>
 
                 {/* OTP Form */}
@@ -109,7 +155,9 @@ export default function VerifyOtpPage() {
                                     type="text"
                                     inputMode="numeric"
                                     maxLength={1}
+                                    aria-label={`OTP digit ${index + 1}`}
                                     value={data}
+                                    disabled={isVerifying}
                                     ref={(el) => {
                                         inputRefs.current[index] = el;
                                     }}
@@ -136,9 +184,10 @@ export default function VerifyOtpPage() {
                     {/* Submit Button */}
                     <button
                         type="submit"
-                        className="w-full bg-[#C9704A] text-white font-bold text-base sm:text-lg py-3.5 rounded-full mt-2 hover:bg-[#b05e3b] active:scale-[0.99] transition-all shadow-md"
+                        disabled={isVerifying || !email}
+                        className="w-full bg-[#C9704A] text-white font-bold text-base sm:text-lg py-3.5 rounded-full mt-2 hover:bg-[#b05e3b] active:scale-[0.99] transition-all shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        Verify OTP
+                        {isVerifying ? "Verifying..." : "Verify OTP"}
                     </button>
                 </form>
             </Card>

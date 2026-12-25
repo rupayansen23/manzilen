@@ -1,0 +1,1 @@
+export const BOOKING_PHONE = "+917478339033";

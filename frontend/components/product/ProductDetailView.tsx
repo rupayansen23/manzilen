@@ -9,6 +9,7 @@ import {
     CalendarDays,
     CheckCircle2,
     Clock,
+    PhoneCall,
     ReceiptText,
     UtensilsCrossed,
     Users,
@@ -18,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, inr } from "@/lib/utils";
+import { BOOKING_PHONE } from "@/lib/contact";
 import { useProduct } from "@/hooks/useProduct";
 import type { InclusionCategory, ProductDetail } from "@/types/product";
 
@@ -235,6 +237,15 @@ function Detail({ product }: { product: ProductDetail }) {
                                 className="mt-5 h-11 w-full rounded-full bg-[#f5b82e] font-bold text-[#10302a] hover:bg-[#ffc94d]"
                             >
                                 Reserve your seat
+                            </Button>
+                            <Button
+                                render={<a href={`tel:${BOOKING_PHONE}`} aria-label={`Call to book ${product.title}`} />}
+                                nativeButton={false}
+                                variant="outline"
+                                className="mt-2 h-11 w-full rounded-full border-[#1f5a4a]/30 font-bold text-[#1f5a4a] hover:bg-[#1f5a4a]/5"
+                            >
+                                <PhoneCall className="size-4" aria-hidden="true" />
+                                Call to book
                             </Button>
                         </div>
                     </aside>
