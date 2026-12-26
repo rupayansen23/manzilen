@@ -160,7 +160,8 @@ export async function register(req: Request, resp: Response): Promise<void> {
         });
 
         // Send 6-digit OTP
-        await requestEmailOtp(normalizedEmail, sendOtpEmail);
+        const status = await requestEmailOtp(normalizedEmail, sendOtpEmail);
+        console.log(status);
 
         resp.status(201).json({
             message: "Registration successful. Please verify the 6-digit code sent to your email.",
