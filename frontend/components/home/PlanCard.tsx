@@ -33,7 +33,7 @@ export default function PlanCard({ item, unit = "Days" }: PlanCardProps) {
   const off = hasDiscount ? Math.round((1 - item.price / item.original!) * 100) : 0;
 
   return (
-    <Card className="group relative h-full gap-0 overflow-hidden rounded-3xl border-0 bg-white py-0 text-[#14201c] shadow-lg shadow-black/10 transition-shadow hover:shadow-xl hover:shadow-black/20">
+    <Card className="group relative h-full gap-0 overflow-hidden rounded-3xl border-0 bg-white py-0 text-[#14201c] shadow-lg shadow-black/10 transition-shadow motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20">
       {/* Image */}
       <div className="relative h-48 overflow-hidden bg-neutral-200">
         <Image
@@ -41,7 +41,7 @@ export default function PlanCard({ item, unit = "Days" }: PlanCardProps) {
           alt={item.title}
           fill
           sizes="(max-width: 640px) 70vw, 288px"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
         />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
 

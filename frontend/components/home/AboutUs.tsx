@@ -53,7 +53,7 @@ export default function AboutUs() {
                     {highlights.map((item) => (
                         <li
                             key={item.title}
-                            className="rounded-2xl border border-gray-200 bg-gray-50 p-5"
+                            className="rounded-2xl border border-gray-200 bg-gray-50 p-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1"
                         >
                             <h3 className="text-lg font-semibold text-gray-900">
                                 {item.title}

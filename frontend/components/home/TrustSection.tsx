@@ -14,7 +14,7 @@ export default function TrustSection() {
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {trustPoints.map((t) => (
-            <Card key={t.title} className="gap-3 rounded-3xl border-0 bg-white py-7 shadow-sm ring-1 ring-black/5">
+            <Card key={t.title} className="gap-3 rounded-3xl border-0 bg-white py-7 shadow-sm ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1">
               <CardHeader className="gap-4">
                 <span className="grid size-14 place-items-center rounded-2xl bg-[#10302a] text-3xl" aria-hidden="true">
                   {t.icon}
