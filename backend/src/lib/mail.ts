@@ -1,31 +1,37 @@
 import nodemailer from 'nodemailer';
 
-const { BREVO_SMTP_HOST, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
+const createTransporter = () => {
+    const { BREVO_SMTP_HOST, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
+    const missing = [
+        !BREVO_SMTP_HOST && 'BREVO_SMTP_HOST',
+        !BREVO_USER && 'BREVO_USER',
+        !BREVO_SMTP_PASSWORD && 'BREVO_SMTP_PASSWORD',
+    ].filter(Boolean);
 
-if (!BREVO_SMTP_HOST || !BREVO_USER || !BREVO_SMTP_PASSWORD) {
-    throw new Error('Brevo SMTP configuration is incomplete.');
-}
+    if (missing.length) {
+        throw new Error(`Brevo SMTP configuration is incomplete. Set: ${missing.join(', ')}.`);
+    }
 
-const port = Number(process.env.BREVO_PORT || 587);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('BREVO_PORT must be a valid TCP port.');
-}
-const fromAddress = process.env.BREVO_FROM_EMAIL?.trim() || BREVO_USER;
+    const port = Number(process.env.BREVO_PORT || 587);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error('BREVO_PORT must be a valid TCP port.');
+    }
 
-const transporter = nodemailer.createTransport({
-    host: BREVO_SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: {
-        user: BREVO_USER,
-        pass: BREVO_SMTP_PASSWORD,
-    },
-});
-
+    return nodemailer.createTransport({
+        host: BREVO_SMTP_HOST,
+        port,
+        secure: port === 465,
+        auth: {
+            user: BREVO_USER,
+            pass: BREVO_SMTP_PASSWORD,
+        },
+    });
+};
 
 export async function sendOtpEmail(to: string, otp: string): Promise<void> {
+    const transporter = createTransporter();
     await transporter.sendMail({
-        from: fromAddress,
+        from: process.env.BREVO_FROM_EMAIL?.trim() || process.env.BREVO_USER,
         to,
         subject: 'Your 6-digit Verification Code',
         html: `
