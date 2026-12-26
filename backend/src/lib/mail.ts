@@ -1,15 +1,16 @@
 import nodemailer from 'nodemailer';
 
-const { BREVO_SMTP_HOST, BREVO_PORT, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
+const { BREVO_SMTP_HOST, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
 
-if (!BREVO_SMTP_HOST || !BREVO_PORT || !BREVO_USER || !BREVO_SMTP_PASSWORD) {
+if (!BREVO_SMTP_HOST || !BREVO_USER || !BREVO_SMTP_PASSWORD) {
     throw new Error('Brevo SMTP configuration is incomplete.');
 }
 
-const port = Number(BREVO_PORT);
+const port = Number(process.env.BREVO_PORT || 587);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('BREVO_PORT must be a valid TCP port.');
 }
+const fromAddress = process.env.BREVO_FROM_EMAIL?.trim() || BREVO_USER;
 
 const transporter = nodemailer.createTransport({
     host: BREVO_SMTP_HOST,
@@ -24,7 +25,7 @@ const transporter = nodemailer.createTransport({
 
 export async function sendOtpEmail(to: string, otp: string): Promise<void> {
     await transporter.sendMail({
-        from: 'Rupayan Sen <rupayansen23@gmail.com>', // Replace with your verified domain
+        from: fromAddress,
         to,
         subject: 'Your 6-digit Verification Code',
         html: `
