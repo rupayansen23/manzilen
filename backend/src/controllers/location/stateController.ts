@@ -2,7 +2,7 @@ import type{ Request, Response } from "express";
 import prisma from "../../config/sqlConnect.js";
 import { slugify } from "../../services/slugify.js";
 import { getPagination, handleError } from "../../services/haandleError.js";
-import { uploadLocationImage, removeCloudinaryImage, cleanupTemp } from "../../services/locationImage.js";
+import { uploadLocationImage, removeCloudinaryImage } from "../../services/locationImage.js";
 
 
 // POST /states
@@ -28,8 +28,6 @@ export const createState = async (req: Request, res: Response) => {
     } catch (err) {
         await removeCloudinaryImage(uploaded); // DB write failed: don't leave an orphan upload
         return handleError(res, err, "State");
-    } finally {
-        await cleanupTemp(req.file);
     }
 };
 
@@ -132,8 +130,6 @@ export const updateState = async (req: Request, res: Response) => {
     } catch (err) {
         await removeCloudinaryImage(uploaded); // DB write failed: don't leave an orphan upload
         return handleError(res, err, "State");
-    } finally {
-        await cleanupTemp(req.file);
     }
 };
 

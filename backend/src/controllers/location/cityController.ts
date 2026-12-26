@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import prisma from "../../config/sqlConnect.js";
 import { slugify } from "../../services/slugify.js";
 import { handleError, getPagination} from "../../services/haandleError.js";
-import { uploadLocationImage, removeCloudinaryImage, cleanupTemp } from "../../services/locationImage.js";
+import { uploadLocationImage, removeCloudinaryImage } from "../../services/locationImage.js";
 
 // POST /cities
 export const createCity = async (req: Request, res: Response) => {
@@ -34,8 +34,6 @@ export const createCity = async (req: Request, res: Response) => {
     } catch (err) {
         await removeCloudinaryImage(uploaded); // DB write failed: don't leave an orphan upload
         return handleError(res, err, "City");
-    } finally {
-        await cleanupTemp(req.file);
     }
 };
 
@@ -161,8 +159,6 @@ export const updateCity = async (req: Request, res: Response) => {
     } catch (err) {
         await removeCloudinaryImage(uploaded); // DB write failed: don't leave an orphan upload
         return handleError(res, err, "City");
-    } finally {
-        await cleanupTemp(req.file);
     }
 };
 

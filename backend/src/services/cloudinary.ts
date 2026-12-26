@@ -1,6 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
 import type { UploadApiResponse } from 'cloudinary';
-import fs from 'fs/promises';
 
 const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
 const apiKey = process.env.CLOUDINARY_API_KEY;
@@ -17,23 +16,25 @@ cloudinary.config({
 });
 
 export async function uploadFileToCloudinary(
-    filePath: string,
+    file: Buffer,
     folder: string,
     publicId?: string,
 ): Promise<UploadApiResponse> {
-    try {
-        const result = await cloudinary.uploader.upload(filePath, {
-            folder,
-            resource_type: 'image',
-            ...(publicId ? { public_id: publicId } : {}),
-        });
-        return result;
-    } finally {
-        // Clean up the temp file — never leave orphans on disk
-        await fs.unlink(filePath).catch(() => {
-            /* file may already be gone; ignore */
-        });
-    }
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder,
+                resource_type: 'image',
+                ...(publicId ? { public_id: publicId } : {}),
+            },
+            (error, result) => {
+                if (error) return reject(error);
+                if (!result) return reject(new Error('Cloudinary returned no upload result'));
+                resolve(result);
+            },
+        );
+        stream.end(file);
+    });
 }
 
 // src/services/cloudinary.ts — append this

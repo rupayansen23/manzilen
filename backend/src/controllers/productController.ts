@@ -2,7 +2,6 @@ import type { Request, Response } from 'express';
 import { Prisma, InclusionType } from '../generated/prisma/index.js';
 import prisma from '../config/sqlConnect.js';
 import crypto from 'crypto';
-import fs from 'fs/promises';
 import { uploadFileToCloudinary, deleteFromCloudinary, } from '../services/cloudinary.js';
 import { formatProduct } from '../services/formatProduct.js';
 
@@ -57,14 +56,6 @@ const parseJsonField = <T>(value: unknown, fallback: T): T => {
 
 const randomId = (prefix: string) =>
     `${prefix}-${crypto.randomBytes(16).toString('hex')}`;
-
-// Multer saves uploads to disk. uploadFileToCloudinary removes each file it uploads,
-// but requests rejected during validation would leave their temp files behind.
-const cleanupTempFiles = async (files: { [fieldname: string]: Express.Multer.File[] }) => {
-    await Promise.allSettled(
-        Object.values(files).flat().map((f) => fs.unlink(f.path)),
-    );
-};
 
 // ---------------------------------------------------------------
 // Locations (states / cities / tourist spots)
@@ -345,7 +336,7 @@ export const createProduct = async (req: Request, res: Response) => {
         // ---------- Upload hero + gallery + day images in parallel ----------
         const upload = async (file: Express.Multer.File, folder: string) => {
             const result = await uploadFileToCloudinary(
-                file.path,
+                file.buffer,
                 folder,
                 randomId(file.fieldname),
             );
@@ -431,8 +422,6 @@ export const createProduct = async (req: Request, res: Response) => {
         );
 
         return res.status(500).json({ error: 'Internal server error' });
-    } finally {
-        await cleanupTempFiles(files);
     }
 };
 
@@ -788,7 +777,7 @@ export const updateProduct = async (req: Request, res: Response) => {
 
         // ---------- Uploads ----------
         const upload = async (file: Express.Multer.File, folder: string) => {
-            const result = await uploadFileToCloudinary(file.path, folder, randomId(file.fieldname));
+            const result = await uploadFileToCloudinary(file.buffer, folder, randomId(file.fieldname));
             newPublicIds.push(result.public_id); // tracked for rollback
             return result;
         };
@@ -886,8 +875,6 @@ export const updateProduct = async (req: Request, res: Response) => {
             return res.status(404).json({ success: false, message: 'Product not found.' });
         }
         return res.status(500).json({ success: false, message: 'Failed to update product.' });
-    } finally {
-        await cleanupTempFiles(files);
     }
 };
 
