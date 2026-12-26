@@ -1,12 +1,11 @@
 import nodemailer from 'nodemailer';
 
 const createTransporter = () => {
-    const { BREVO_SMTP_HOST, BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
-    const missing = [
-        !BREVO_SMTP_HOST && 'BREVO_SMTP_HOST',
-        !BREVO_USER && 'BREVO_USER',
-        !BREVO_SMTP_PASSWORD && 'BREVO_SMTP_PASSWORD',
-    ].filter(Boolean);
+    const host = process.env.BREVO_SMTP_HOST || 'smtp-relay.brevo.com';
+    const { BREVO_USER, BREVO_SMTP_PASSWORD } = process.env;
+    const missing: string[] = [];
+    if (!BREVO_USER) missing.push('BREVO_USER');
+    if (!BREVO_SMTP_PASSWORD) missing.push('BREVO_SMTP_PASSWORD');
 
     if (missing.length) {
         throw new Error(`Brevo SMTP configuration is incomplete. Set: ${missing.join(', ')}.`);
@@ -18,7 +17,7 @@ const createTransporter = () => {
     }
 
     return nodemailer.createTransport({
-        host: BREVO_SMTP_HOST,
+        host,
         port,
         secure: port === 465,
         auth: {

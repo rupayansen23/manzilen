@@ -18,7 +18,6 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     try {
 
         const token: string | undefined = req.cookies?.token;
-        console.log(token);
 
         if (!token) {
             return res.status(401).json({ success: false, message: "Please log in to continue" });
@@ -26,7 +25,6 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
         // Throws if the signature is wrong or the token has expired
         const payload = jwt.verify(token, process.env.JWT_SECRET as string) as AuthPayload;
-        console.log(payload);
 
         if (!payload.userId) {
             return res.status(401).json({ success: false, message: "Invalid session, please log in again" });
