@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LayoutDashboardIcon, LogOutIcon, MailIcon } from "lucide-react";
+import { HeartIcon, LayoutDashboardIcon, LogOutIcon, MailIcon } from "lucide-react";
 // import { useAppDispatch, useAppSelector } from "@/app/lib/redux/hooks";
 import { useAppDispatch, useAppSelector } from "@/app/lib/redux/hooks";
-import apiClient from "@/app/lib/api/axios";
 import { logoutUser } from "@/app/lib/redux/features/auth/authSlice";
 import UserAvatar from "./UserAvatar";
 // TODO: point at the reducer that resets auth state (see the snippet in authSlice-logout.md)
@@ -138,6 +137,16 @@ export default function UserMenu() {
                                 Admin panel
                             </Link>
                         )}
+
+                        <Link
+                            href="/wishlist"
+                            role="menuitem"
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#10302a] transition-colors hover:bg-[#10302a]/5"
+                        >
+                            <HeartIcon className="size-4 text-rose-500" aria-hidden="true" />
+                            Wishlist
+                        </Link>
 
                         <button
                             type="button"

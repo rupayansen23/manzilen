@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRightIcon, HeartIcon, PhoneCallIcon } from "lucide-react";
 
@@ -11,6 +12,8 @@ import { Card } from "@/components/ui/card";
 import { cn, inr } from "@/lib/utils";
 import { BOOKING_PHONE } from "@/lib/contact";
 import type { PlanItem } from "@/data/data";
+import { useAppSelector } from "@/app/lib/redux/hooks";
+import { useWishlist } from "@/hooks/useWishlist";
 
 // Works for the static data.ts items (homestays) AND for admin products.
 export type PlanCardItem = Omit<PlanItem, "original" | "cta" | "href"> & {
@@ -18,6 +21,7 @@ export type PlanCardItem = Omit<PlanItem, "original" | "cta" | "href"> & {
   cta?: string;
   href?: string;
   subtitle?: string | null;
+  productId?: string;
 };
 
 type PlanCardProps = {
@@ -28,7 +32,11 @@ type PlanCardProps = {
 
 export default function PlanCard({ item, unit = "Days" }: PlanCardProps) {
   const [idx, setIdx] = useState(0);
-  const [liked, setLiked] = useState(false);
+  const [likedStaticItem, setLikedStaticItem] = useState(false);
+  const router = useRouter();
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const { productIds, toggleWishlist, isMutating } = useWishlist();
+  const liked = item.productId ? productIds.has(item.productId) : likedStaticItem;
   const hasDiscount = !!item.original && item.original > item.price;
   const off = hasDiscount ? Math.round((1 - item.price / item.original!) * 100) : 0;
 
@@ -54,9 +62,20 @@ export default function PlanCard({ item, unit = "Days" }: PlanCardProps) {
           size="icon"
           aria-label={liked ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={liked}
-          onClick={() => setLiked((v) => !v)}
+          disabled={Boolean(item.productId && isMutating)}
+          onClick={() => {
+            if (item.productId) {
+              if (!isAuthenticated) {
+                router.push("/sign-in");
+                return;
+              }
+              toggleWishlist(item.productId, liked);
+              return;
+            }
+            setLikedStaticItem((value) => !value);
+          }}
           className={cn(
-            "absolute right-3 top-3 z-10 size-9 rounded-full bg-black/30 text-white backdrop-blur hover:bg-black/50 hover:text-white",
+            "absolute right-3 top-3 z-10 size-9 rounded-full bg-black/30 text-white backdrop-blur hover:bg-black/50 hover:text-white disabled:opacity-70",
             liked && "bg-white text-rose-500 hover:bg-white hover:text-rose-500"
           )}
         >

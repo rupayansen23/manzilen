@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 import productRouter from "./routes/productRoute.js";
 import { redisClient } from "./config/redis.js";
 import locationRouter from "./routes/locationRouter.js";
+import wishlistRouter from "./routes/wishlistRouter.js";
 
 import  { type Request, type Response, type NextFunction } from "express";
 // import cors from "cors";
@@ -18,7 +19,7 @@ const PORT = process.env.PORT || 8000;
 
 app.use(cors({
     // origin: "http://localhost:3000",
-    origin: "https://manzilen.vercel.app",
+    origin: process.env.FRONTEND_ORIGIN,
     credentials: true,
 }));
 
@@ -28,6 +29,7 @@ app.use(cookieParser());
 app.use("/user", userAuthRouter);
 app.use("/product", productRouter);
 app.use("/location", locationRouter);
+app.use("/wishlist", wishlistRouter);
 
 // 4. NEW: multer error handler, placed AFTER all routes
 app.use((err: any, _req: Request, res: Response, next: NextFunction) => {

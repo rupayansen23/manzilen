@@ -31,6 +31,8 @@ model User {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  wishlist WishlistItem[]
+
   @@map("users") // Maps the model to the 'users' table in MySQL
 }
 
@@ -67,11 +69,25 @@ model Product {
   states        ProductState[]
   cities        ProductCity[]
   touristSpots  ProductTouristSpot[]
+  wishlistedBy  WishlistItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("products")
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
 }
 
 model ProductPhoto {

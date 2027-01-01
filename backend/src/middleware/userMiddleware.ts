@@ -3,7 +3,9 @@ import jwt from "jsonwebtoken";
 import { redisClient } from "../config/redis.js";
 
 export interface AuthPayload extends jwt.JwtPayload {
-    id: string; // match whatever you pass to jwt.sign at login
+    userId: string;
+    email?: string;
+    role?: string;
 }
 
 declare global {

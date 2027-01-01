@@ -88,7 +88,7 @@ export const googleLogin = async (req: Request, res: Response) => {
         res.cookie('token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: "none",
+            // sameSite: "none",
             path: "/",
             maxAge: maxAgeMs,
         });
@@ -377,13 +377,16 @@ export async function login(req: Request, resp: Response): Promise<void> {
 
 export async function checkAuth(req: Request, resp: Response): Promise<void> {
     try {
+        // console.logreq);
         const token = req.cookies?.token;
+        console.log(token);
         if (!token) {
             resp.status(401).json({ error: "Not authenticated" });
             return;
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
+        console.log(decoded);
 
         // Reject tokens that were blocklisted (e.g. on logout)
         const isBlocked = await redisClient.exists(`token:${token}`);

@@ -158,6 +158,12 @@ exports.Prisma.ProductScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.WishlistItemScalarFieldEnum = {
+  userId: 'userId',
+  productId: 'productId',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.ProductPhotoScalarFieldEnum = {
   id: 'id',
   photo1: 'photo1',
@@ -277,6 +283,7 @@ exports.Prisma.ModelName = {
   User: 'User',
   EmailVerification: 'EmailVerification',
   Product: 'Product',
+  WishlistItem: 'WishlistItem',
   ProductPhoto: 'ProductPhoto',
   ItineraryDay: 'ItineraryDay',
   DepartureDate: 'DepartureDate',

@@ -12,6 +12,7 @@ export function toPlanItem(p: ProductCardFields): PlanCardItem {
 
     return {
         id: String(p.id),
+        productId: String(p.id),
         days: Number(p.durationDays ?? 0),
         price: hasOffer ? Number(p.offerPrice) : Number(p.packagePrice ?? 0),
         original: hasOffer ? Number(p.packagePrice) : undefined,
